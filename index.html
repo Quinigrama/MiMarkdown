@@ -33,7 +33,7 @@
   header .theme svg{width:20px;height:20px;stroke:var(--acc)}
   header .acciones{margin-left:auto;display:flex;gap:8px}
   header .theme{all:unset;cursor:pointer;font-size:1.3rem;width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
-  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--card2);padding:6px;border-radius:14px;margin-bottom:16px}
+  .tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:var(--card2);padding:6px;border-radius:14px;margin-bottom:16px}
   .tabs button{all:unset;text-align:center;padding:10px;border-radius:10px;cursor:pointer;color:var(--mute);font-weight:600}
   .tabs button.on{background:var(--card);color:var(--txt);box-shadow:var(--shadow)}
   :root[data-theme=dark] .tabs{background:var(--card)} :root[data-theme=dark] .tabs button.on{background:var(--card2)}
@@ -80,8 +80,9 @@
   .pg.on .chk{background:var(--acc2);border-color:#fff}
   .add{display:flex;gap:8px;margin-top:12px}
   .add input{flex:1}
-  @media (max-width:520px){ .tabs{grid-template-columns:1fr 1fr} }
-  body[data-tab=unir] #result, body[data-tab=unir] #imgs, body[data-tab=anon] #result, body[data-tab=anon] #imgs{display:none}
+  @media (max-width:520px){ .tabs{grid-template-columns:1fr 1fr} .tabs button:last-child{grid-column:1/-1} #tab-manu .opts2{grid-template-columns:1fr} }
+  @media (min-width:521px) and (max-width:700px){ .tabs button{padding:10px 4px;font-size:.88rem} }
+  body[data-tab=unir] #result, body[data-tab=unir] #imgs, body[data-tab=anon] #result, body[data-tab=anon] #imgs, body[data-tab=manu] #imgs{display:none}
   .anon-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
   .anon-form .full{grid-column:1/-1}
   .anon-form select,.anon-form input{width:100%}
@@ -110,6 +111,10 @@
   .opts2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
   .opts2 label.f{margin:0 0 4px}
   .opts2 select{width:100%}
+  .aviso{margin:0 0 6px;padding:10px 12px;border-radius:12px;background:#b26b0014;border:1px solid #b26b0040;font-size:.88rem;color:var(--txt)}
+  .item .estado{font-weight:600}
+  .item .estado.ok{color:var(--ok)} .item .estado.err{color:var(--err)} .item .estado.run{color:var(--acc)}
+  .add input[type=password]{flex:1;width:100%;background:var(--field);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit}
   footer{color:var(--mute);font-size:.8rem;text-align:center;margin-top:18px}
 </style>
 </head>
@@ -134,6 +139,7 @@
     <button data-tab="yt">▶️ YouTube</button>
     <button data-tab="unir">🧩 Unir</button>
     <button data-tab="anon">🕶️ Anonimizar</button>
+    <button data-tab="manu">✍️ A mano</button>
   </div>
 
   <!-- PDF -->
@@ -283,6 +289,65 @@
     </div>
   </section>
 
+  <!-- Letra a mano (Gemini) -->
+  <section id="tab-manu" class="hide">
+    <div class="card">
+      <p class="aviso">☁️ <b>Esta pestaña no es local:</b> para leer la letra a mano, las fotos se envían a Google (Gemini) con tu propia API Key, que se guarda solo en este dispositivo. En el plan gratuito, Google puede usar lo que envías para mejorar sus productos.</p>
+      <label class="f" for="mnKey">API Key de Gemini</label>
+      <div class="add" style="margin-top:0">
+        <input type="password" id="mnKey" placeholder="Pega aquí tu clave (AIza…)" autocomplete="off" spellcheck="false">
+        <button class="btn" id="mnKeyGuardar">Guardar</button>
+      </div>
+      <details class="hint">
+        <summary>¿Cómo consigo una clave?</summary>
+        <ol>
+          <li>Entra en <b>aistudio.google.com</b> con tu cuenta de Google.</li>
+          <li>Pulsa <b>«Get API key»</b> → <b>«Create API key»</b>.</li>
+          <li>Cópiala, pégala aquí y pulsa Guardar.</li>
+        </ol>
+      </details>
+      <div class="opts2">
+        <div>
+          <label class="f" for="mnModelo">Modelo</label>
+          <select id="mnModelo"><option value="">Automático (el Flash más nuevo)</option></select>
+        </div>
+        <div>
+          <label class="f" for="mnModo">Qué quieres obtener</label>
+          <select id="mnModo"></select>
+        </div>
+      </div>
+      <details class="hint" style="margin-top:12px">
+        <summary>📖 Glosario y sellos de la libreta (<span id="mnNumGlos">0</span> términos)</summary>
+        <label class="f" for="mnGlosario">Palabras que sueles escribir y cuestan de leer (separadas por comas o una por línea)</label>
+        <textarea id="mnGlosario" rows="4" spellcheck="false"></textarea>
+        <label class="f" for="mnSellos">Sellos o marcas impresas de la libreta que hay que ignorar</label>
+        <input type="text" id="mnSellos" placeholder="Ej.: Chips Ahoy!, Oxford, Moleskine">
+        <div class="row"><button class="btn" id="mnGlosReset">↩️ Restaurar glosario original</button></div>
+      </details>
+    </div>
+
+    <div class="card">
+      <div class="drop" id="dropM">
+        <div class="big">✍️</div>
+        <b>Añade fotos o PDF escaneados de tu cuaderno</b>
+        <small>puedes elegir varios · se transcriben en el orden de la lista</small>
+      </div>
+      <input type="file" id="fileM" accept="application/pdf,.pdf,image/*" multiple class="hide">
+      <div class="lista" id="listaM"></div>
+      <div id="panelM" class="hide">
+        <div class="opts"><label><input type="checkbox" id="mnTitulos" checked> Poner el nombre de cada página como título</label></div>
+        <div class="row">
+          <button class="btn pri" id="mnGo">✍️ Transcribir</button>
+          <button class="btn hide" id="mnParar">⏹️ Parar</button>
+          <button class="btn" id="mnOrd">🔤 Ordenar por nombre</button>
+          <button class="btn" id="mnVaciar">🗑️ Vaciar</button>
+        </div>
+        <div class="bar hide" id="barM"><i></i></div>
+        <div class="msg" id="msgM"></div>
+      </div>
+    </div>
+  </section>
+
   <!-- Resultado -->
   <section id="result" class="hide">
     <div class="card">
@@ -327,6 +392,7 @@
 <script type="module">
 import { pdfToMarkdown, transcriptToMarkdown, estimarTokens, markdownFinal, TOKENS_IMAGEN } from './convert.js';
 import { crearReglas, anonimizarTexto, buscar, AUTOMATICOS, etiquetaSugerida } from './anon.js';
+import { GLOSARIO_INICIAL, SELLOS_INICIALES, MODOS, MODELO_RESERVA, listaDeTerminos, construirPrompt, listarModelos, transcribirImagen } from './manuscrito.js';
 
 // Librerías (versiones fijas; el service worker las guarda para usarlas sin conexión)
 const CDN = {
@@ -352,7 +418,7 @@ let digitos = 1;
 // ---------- Pestañas ----------
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
-  ['pdf', 'yt', 'unir', 'anon'].forEach(t => $('tab-' + t).classList.toggle('hide', b.dataset.tab !== t));
+  ['pdf', 'yt', 'unir', 'anon', 'manu'].forEach(t => $('tab-' + t).classList.toggle('hide', b.dataset.tab !== t));
   document.body.dataset.tab = b.dataset.tab;
 });
 const irAPestana = t => document.querySelector(`.tabs button[data-tab="${t}"]`).click();
@@ -520,14 +586,14 @@ $('ytGo').onclick = () => {
 };
 
 // ---------- Resultado ----------
-function showResult(md, name, origTokens, label, esPdf) {
-  current = { name, origTokens, label, esPdf };
+function showResult(md, name, origTokens, label, esPdf, origLabel = '', origen = '') {
+  current = { name, origTokens, label, esPdf, origen };
   $('out').value = md;
   anonOriginal = null;
   if ($('anonMd').checked) aplicarAnonMd();
   else $('anonMdInfo').textContent = '';
   $('resName').textContent = `📝 ${name}.md · ${label}`;
-  $('stOrigL').textContent = esPdf ? 'Tokens PDF*' : 'Tokens texto pegado*';
+  $('stOrigL').textContent = origLabel || (esPdf ? 'Tokens PDF*' : 'Tokens texto pegado*');
   updateStats();
   $('result').classList.remove('hide');
   $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -742,6 +808,263 @@ $('shareU').onclick = async () => {
   else toast('Tu navegador no permite compartir: usa Descargar');
 };
 $('mdU').onclick = () => { if (!pdfUnido) return; irAPestana('pdf'); convertPdf(archivoU()); };
+
+// ---------- Letra a mano (Gemini) ----------
+const CLAVES_M = { key: 'mimd-manu-key', glos: 'mimd-manu-glosario', sellos: 'mimd-manu-sellos', modo: 'mimd-manu-modo', modelo: 'mimd-manu-modelo', titulos: 'mimd-manu-titulos' };
+const leerLS = (k, def) => { try { const v = localStorage.getItem(k); return v === null ? def : v; } catch (_) { return def; } };
+const guardarLS = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+let itemsM = [], sigIdM = 1, modelosM = [], abortM = null, manuEditado = false, nombreManu = 'cuaderno-a-mano';
+// En cuanto corriges el texto a mano, la app ya no lo vuelve a montar (solo añade al final)
+$('out').addEventListener('input', () => { if (current.origen === 'manu') manuEditado = true; });
+
+// Ajustes guardados
+$('mnKey').value = leerLS(CLAVES_M.key, '');
+$('mnGlosario').value = leerLS(CLAVES_M.glos, GLOSARIO_INICIAL.join(', '));
+$('mnSellos').value = leerLS(CLAVES_M.sellos, SELLOS_INICIALES);
+$('mnTitulos').checked = leerLS(CLAVES_M.titulos, '1') === '1';
+for (const [v, t] of Object.entries(MODOS)) $('mnModo').add(new Option(t, v));
+$('mnModo').value = leerLS(CLAVES_M.modo, 'fiel');
+const contarGlosario = () => { $('mnNumGlos').textContent = fmt(listaDeTerminos($('mnGlosario').value).length); };
+contarGlosario();
+$('mnGlosario').addEventListener('input', () => { guardarLS(CLAVES_M.glos, $('mnGlosario').value); contarGlosario(); });
+$('mnSellos').addEventListener('input', () => guardarLS(CLAVES_M.sellos, $('mnSellos').value));
+$('mnModo').onchange = () => guardarLS(CLAVES_M.modo, $('mnModo').value);
+$('mnModelo').onchange = () => guardarLS(CLAVES_M.modelo, $('mnModelo').value);
+$('mnTitulos').onchange = () => { guardarLS(CLAVES_M.titulos, $('mnTitulos').checked ? '1' : '0'); actualizarResultadoManu(); };
+$('mnGlosReset').onclick = () => { $('mnGlosario').value = GLOSARIO_INICIAL.join(', '); $('mnSellos').value = SELLOS_INICIALES; guardarLS(CLAVES_M.glos, $('mnGlosario').value); guardarLS(CLAVES_M.sellos, SELLOS_INICIALES); contarGlosario(); toast('↩️ Glosario original restaurado'); };
+
+const msgM = (t, cls = '') => { $('msgM').className = 'msg ' + cls; $('msgM').textContent = t; };
+
+// Pregunta a Google qué modelos hay para esta clave y rellena el selector
+async function cargarModelos(avisar) {
+  const key = $('mnKey').value.trim();
+  if (!key) return [];
+  try {
+    modelosM = await listarModelos(key);
+    const sel = $('mnModelo'), elegido = leerLS(CLAVES_M.modelo, '');
+    sel.length = 1;
+    sel.options[0].textContent = modelosM.length ? `Automático (${modelosM[0].id})` : 'Automático';
+    modelosM.forEach(m => sel.add(new Option(m.id, m.id)));
+    sel.value = modelosM.some(m => m.id === elegido) ? elegido : '';
+    if (avisar) toast(`✅ Clave correcta · ${fmt(modelosM.length)} modelos disponibles`);
+  } catch (e) {
+    if (avisar) toast('⚠️ ' + e.message);
+  }
+  return modelosM;
+}
+$('mnKeyGuardar').onclick = async () => {
+  const key = $('mnKey').value.trim();
+  $('mnKey').value = key;
+  if (!key) { try { localStorage.removeItem(CLAVES_M.key); } catch (_) {} return toast('Clave borrada de este dispositivo'); }
+  guardarLS(CLAVES_M.key, key);
+  toast('Comprobando la clave…');
+  await cargarModelos(true);
+};
+if ($('mnKey').value) cargarModelos(false);
+
+// Añadir fotos y PDF (cada página del PDF pasa a ser un elemento de la lista)
+const dropM = $('dropM');
+dropM.onclick = () => $('fileM').click();
+$('fileM').onchange = e => { anadirM([...e.target.files]); e.target.value = ''; };
+['dragenter', 'dragover'].forEach(ev => dropM.addEventListener(ev, e => { e.preventDefault(); dropM.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => dropM.addEventListener(ev, e => { e.preventDefault(); dropM.classList.remove('over'); }));
+dropM.addEventListener('drop', e => anadirM([...e.dataTransfer.files]));
+
+const canvasABlob = (c, q = 0.9) => new Promise(r => c.toBlob(r, 'image/jpeg', q));
+function miniDe(canvas, lado = 120) {
+  const k = lado / Math.max(canvas.width, canvas.height);
+  const m = document.createElement('canvas');
+  m.width = Math.round(canvas.width * k); m.height = Math.round(canvas.height * k);
+  m.getContext('2d').drawImage(canvas, 0, 0, m.width, m.height);
+  return m;
+}
+const nuevoItemM = (nombre, blob, mini) => ({ id: sigIdM++, nombre, blob, mini, rot: 0, estado: 'pendiente', texto: '', error: '' });
+
+async function anadirM(files) {
+  const validos = files.filter(f => esPdf(f) || esImg(f));
+  if (validos.length < files.length) toast('Algunos archivos no son PDF ni imagen y se han ignorado');
+  for (const f of validos) {
+    try {
+      if (esPdf(f)) {
+        msgM(`Abriendo ${f.name}…`);
+        const lib = await loadPdfjs();
+        const doc = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()), verbosity: 0 }).promise;
+        const base = f.name.replace(/\.pdf$/i, '');
+        for (let n = 1; n <= doc.numPages; n++) {
+          msgM(`Preparando ${base}: página ${fmt(n)} de ${fmt(doc.numPages)}…`);
+          const c = await renderPage(await doc.getPage(n), 2400);
+          itemsM.push(nuevoItemM(doc.numPages > 1 ? `${base} — pág. ${n}` : base, await canvasABlob(c), miniDe(c)));
+          c.width = c.height = 0; // libera memoria
+          pintarM();
+        }
+        doc.destroy();
+      } else {
+        const img = new Image();
+        img.src = URL.createObjectURL(f);
+        await img.decode();
+        itemsM.push(nuevoItemM(f.name.replace(/\.[a-z0-9]+$/i, ''), f, img));
+        pintarM();
+      }
+    } catch (e) {
+      console.error(e);
+      toast(/password/i.test(e.name + e.message) ? `«${f.name}» tiene contraseña` : `No se pudo leer «${f.name}»`);
+    }
+  }
+  msgM(itemsM.length ? `${fmt(pendientesM().length)} página${pendientesM().length === 1 ? '' : 's'} por transcribir` : '');
+  pintarM();
+}
+
+const pendientesM = () => itemsM.filter(it => it.estado === 'pendiente' || it.estado === 'error');
+const ESTADOS_M = { pendiente: ['', '⏳ Pendiente'], leyendo: ['run', '🔍 Leyendo…'], hecha: ['ok', '✅ Transcrita'], error: ['err', '⚠️ Error'] };
+
+function pintarM() {
+  const lista = $('listaM'), ocupado = !!abortM;
+  lista.innerHTML = '';
+  itemsM.forEach((it, i) => {
+    const el = document.createElement('div');
+    el.className = 'item';
+    const [cls, txt] = ESTADOS_M[it.estado];
+    el.innerHTML = `<div class="num">${i + 1}</div><div class="mini"></div>
+      <div class="info"><b></b><small><span class="estado ${cls}">${txt}</span>${it.rot ? ' · ↻ ' + it.rot + '°' : ''}<span class="det"></span></small></div>
+      <div class="acc">
+        ${it.estado === 'hecha' ? '<button title="Volver a transcribir" data-a="otra">🔁</button>' : ''}
+        <button title="Subir" data-a="up" ${i === 0 ? 'disabled' : ''}>↑</button>
+        <button title="Bajar" data-a="down" ${i === itemsM.length - 1 ? 'disabled' : ''}>↓</button>
+        <button title="Girar 90°" data-a="rot">↻</button>
+        <button title="Quitar" data-a="del">✕</button>
+      </div>`;
+    el.querySelector('b').textContent = it.nombre;
+    if (it.error) el.querySelector('.det').textContent = ' · ' + it.error;
+    const m = it.mini.tagName === 'CANVAS' ? it.mini : it.mini.cloneNode();
+    m.style.transform = `rotate(${it.rot}deg)`;
+    el.querySelector('.mini').appendChild(m);
+    el.querySelectorAll('.acc button').forEach(b => {
+      if (ocupado) b.disabled = true;
+      b.onclick = () => {
+        const a = b.dataset.a;
+        if (a === 'up') [itemsM[i - 1], itemsM[i]] = [itemsM[i], itemsM[i - 1]];
+        else if (a === 'down') [itemsM[i + 1], itemsM[i]] = [itemsM[i], itemsM[i + 1]];
+        else if (a === 'rot') it.rot = (it.rot + 90) % 360;
+        else if (a === 'del') { itemsM.splice(i, 1); if (it.blob !== it.mini && it.mini.src) URL.revokeObjectURL(it.mini.src); }
+        else if (a === 'otra') { it.estado = 'pendiente'; toast('Pulsa «Transcribir» para leerla otra vez'); }
+        pintarM();
+        if (a === 'up' || a === 'down' || a === 'del') actualizarResultadoManu();
+      };
+    });
+    lista.appendChild(el);
+  });
+  $('panelM').classList.toggle('hide', !itemsM.length);
+  const p = pendientesM().length;
+  $('mnGo').textContent = ocupado ? '⏳ Transcribiendo…' : p ? `✍️ Transcribir (${fmt(p)} página${p === 1 ? '' : 's'})` : '✅ Todo transcrito';
+  $('mnGo').disabled = ocupado || !p;
+  $('mnGo').style.opacity = $('mnGo').disabled ? .5 : '';
+  ['mnOrd', 'mnVaciar'].forEach(id => { $(id).style.pointerEvents = ocupado ? 'none' : ''; $(id).style.opacity = ocupado ? .5 : ''; });
+}
+
+$('mnOrd').onclick = () => {
+  itemsM.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { numeric: true, sensitivity: 'base' }));
+  pintarM(); actualizarResultadoManu();
+};
+$('mnVaciar').onclick = () => {
+  if (itemsM.some(it => it.estado === 'hecha') && $('mnVaciar').dataset.seguro !== '1') {
+    $('mnVaciar').dataset.seguro = '1'; $('mnVaciar').textContent = '⚠️ ¿Seguro? Pulsa otra vez';
+    setTimeout(() => { delete $('mnVaciar').dataset.seguro; $('mnVaciar').textContent = '🗑️ Vaciar'; }, 4000);
+    return;
+  }
+  delete $('mnVaciar').dataset.seguro; $('mnVaciar').textContent = '🗑️ Vaciar';
+  itemsM = []; manuEditado = false; msgM(''); pintarM();
+};
+
+// Imagen lista para Gemini: girada como en la lista, máx. 2.400 px, en JPEG (base64)
+async function jpegBase64(it) {
+  let fuente;
+  try { fuente = await createImageBitmap(it.blob, { imageOrientation: 'from-image' }); }
+  catch { fuente = await new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ko; im.src = URL.createObjectURL(it.blob); }); }
+  const w0 = fuente.width || fuente.naturalWidth, h0 = fuente.height || fuente.naturalHeight;
+  const k = Math.min(1, 2400 / Math.max(w0, h0));
+  const w = Math.round(w0 * k), h = Math.round(h0 * k);
+  const girada = it.rot === 90 || it.rot === 270;
+  const c = document.createElement('canvas');
+  c.width = girada ? h : w; c.height = girada ? w : h;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.translate(c.width / 2, c.height / 2);
+  ctx.rotate(it.rot * Math.PI / 180);
+  ctx.drawImage(fuente, -w / 2, -h / 2, w, h);
+  const blob = await canvasABlob(c, 0.9);
+  return new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
+}
+
+// Markdown del cuaderno a partir de las páginas transcritas
+function mdDePaginas(items) {
+  const titulos = $('mnTitulos').checked;
+  return items.filter(it => it.estado === 'hecha' && it.texto)
+    .map(it => titulos ? `## ${it.nombre}\n\n${it.texto}` : it.texto).join('\n\n---\n\n');
+}
+
+// Lleva el texto al resultado. Si ya lo has editado a mano, lo nuevo se añade al final (no se pisa lo tuyo).
+function actualizarResultadoManu(nuevas = []) {
+  const hechas = itemsM.filter(it => it.estado === 'hecha');
+  if (!hechas.length) return;
+  const editado = current.origen === 'manu' && manuEditado;
+  if (editado && !nuevas.length) return; // reordenar no debe deshacer tus correcciones
+  let md;
+  if (editado) {
+    md = $('out').value.trimEnd() + '\n\n---\n\n' + mdDePaginas(nuevas);
+    toast('Has editado el texto: lo nuevo se ha añadido al final');
+  } else md = mdDePaginas(itemsM);
+  elegidas = new Set();
+  $('imgs').classList.add('hide');
+  showResult(md, nombreManu, hechas.length * TOKENS_IMAGEN, `${fmt(hechas.length)} página${hechas.length === 1 ? '' : 's'} a mano`, false, 'Tokens enviando fotos*', 'manu');
+  manuEditado = editado;
+}
+
+$('mnGo').onclick = async () => {
+  const key = $('mnKey').value.trim();
+  if (!key) { msgM('Falta la API Key de Gemini (arriba). Pulsa «¿Cómo consigo una clave?» si no tienes.', 'warn'); $('mnKey').focus(); return; }
+  if (key !== leerLS(CLAVES_M.key, '')) guardarLS(CLAVES_M.key, key);
+  const cola = pendientesM();
+  if (!cola.length) return;
+  if (!modelosM.length) { msgM('Comprobando modelos disponibles…'); await cargarModelos(false); }
+  const modelo = $('mnModelo').value || modelosM[0]?.id || MODELO_RESERVA;
+  const prompt = construirPrompt({ modo: $('mnModo').value, glosario: listaDeTerminos($('mnGlosario').value), sellos: $('mnSellos').value });
+  if (!itemsM.some(it => it.estado === 'hecha')) nombreManu = (cola[0].nombre.replace(/ — pág\. \d+$/, '') || 'cuaderno') + '-a-mano';
+
+  abortM = new AbortController();
+  $('mnParar').classList.remove('hide');
+  const bar = $('barM'); bar.classList.remove('hide'); bar.firstElementChild.style.width = '0';
+  const nuevas = []; let fallos = 0, ultimoError = '';
+  for (let i = 0; i < cola.length; i++) {
+    if (abortM.signal.aborted) break;
+    const it = cola[i];
+    it.estado = 'leyendo'; it.error = ''; pintarM();
+    msgM(`🔍 Leyendo ${fmt(i + 1)} de ${fmt(cola.length)} con ${modelo}: ${it.nombre}`);
+    try {
+      it.texto = await transcribirImagen({ apiKey: key, modelo, base64: await jpegBase64(it), prompt, signal: abortM.signal });
+      it.estado = 'hecha'; nuevas.push(it);
+    } catch (e) {
+      if (e.name === 'AbortError') { it.estado = 'pendiente'; break; }
+      it.estado = 'error'; it.error = e.message; fallos++; ultimoError = e.message;
+      if (e.sinReintento && /API Key|permiso/i.test(e.message)) { pintarM(); break; } // con la clave mal, no seguimos
+    }
+    bar.firstElementChild.style.width = ((i + 1) / cola.length * 100) + '%';
+    pintarM();
+  }
+  const parado = abortM.signal.aborted;
+  abortM = null;
+  $('mnParar').classList.add('hide');
+  setTimeout(() => bar.classList.add('hide'), 600);
+  pintarM();
+  if (nuevas.length) actualizarResultadoManu(nuevas);
+  const quedan = pendientesM().length;
+  msgM(parado ? `⏹️ Parado · ${fmt(nuevas.length)} transcrita${nuevas.length === 1 ? '' : 's'}, ${fmt(quedan)} por hacer`
+    : fallos ? `⚠️ ${fmt(nuevas.length)} bien, ${fmt(fallos)} con error: ${ultimoError}. Pulsa «Transcribir» para reintentar.`
+    : `✅ Listo · revisa las palabras marcadas como [ilegible]`, fallos ? 'warn' : '');
+};
+$('mnParar').onclick = () => abortM && abortM.abort();
+
+// Avisar antes de cerrar si hay transcripciones (cuestan llamadas a Gemini y no se guardan solas)
+window.addEventListener('beforeunload', e => { if (itemsM.some(it => it.estado === 'hecha') || abortM) { e.preventDefault(); e.returnValue = ''; } });
 
 // ---------- Anonimizar ----------
 const CLAVE_LISTA = 'mimd-anon-lista';
